@@ -12,9 +12,20 @@ License: `GNU GPLv3`
 - **Key Rotation:** Running `sudo ngdtin979-server stop` wipes all secrets from RAM and exits. Starting again generates a brand-new TOTP key, invalidating any leaked key or session.
 - **Brute-Force & Replay Protection:** Constant-time comparison, per-step anti-replay, per-IP lockout (`5` failures -> `900s` HTTP `429`), global rate limit, `HttpOnly; SameSite=Strict` session cookies bound to client IPv4.
 
+## Download Prebuilt Binary (GitHub Actions Cloud Build)
+Every push and release tag is built, verified (`static ELF64`, zero dynamic dependencies, full root integration test), and published automatically via GitHub Actions:
+```bash
+curl -fsSLO https://github.com/ngdtin979/ngdtin979-server/releases/latest/download/ngdtin979-server-linux-x86_64
+curl -fsSLO https://github.com/ngdtin979/ngdtin979-server/releases/latest/download/ngdtin979-server-linux-x86_64.sha256
+sha256sum -c ngdtin979-server-linux-x86_64.sha256
+chmod +x ngdtin979-server-linux-x86_64
+sudo ./ngdtin979-server-linux-x86_64
+```
+
 ## Build & Run (Ubuntu x86_64)
 ```bash
 bash build.sh
+sudo python3 tests/verify.py ./ngdtin979-server
 sudo ./ngdtin979-server
 # Add the printed TOTP Key to Google Authenticator, then open http://<server-ip>:5556
 sudo ./ngdtin979-server stop

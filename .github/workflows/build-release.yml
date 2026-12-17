@@ -1,0 +1,55 @@
+name: Build, Test & Release Static ELF64
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-x86_64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build static ELF64 binary
+        run: bash build.sh
+
+      - name: Verify zero dynamic dependencies and generate SHA256
+        run: |
+          readelf -h ngdtin979-server
+          readelf -d ngdtin979-server | grep -q "There is no dynamic section"
+          cp ngdtin979-server ngdtin979-server-linux-x86_64
+          sha256sum ngdtin979-server-linux-x86_64 > ngdtin979-server-linux-x86_64.sha256
+          cat ngdtin979-server-linux-x86_64.sha256
+
+      - name: Run root integration test suite
+        run: sudo python3 tests/verify.py ./ngdtin979-server
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ngdtin979-server-linux-x86_64
+          path: |
+            ngdtin979-server-linux-x86_64
+            ngdtin979-server-linux-x86_64.sha256
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            ngdtin979-server-linux-x86_64 \
+            ngdtin979-server-linux-x86_64.sha256 \
+            --title "ngdtin979-server $GITHUB_REF_NAME" \
+            --generate-notes

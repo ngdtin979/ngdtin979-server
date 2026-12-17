@@ -60,23 +60,43 @@ hw_fill_random:
     push rbx
     push r12
     push r13
+    push r14
     mov r12, rdi
     mov r13, rsi
+    xor r14d, r14d
+    mov eax, 1
+    cpuid
+    test ecx, 0x40000000
+    jz .Lchk_rdseed
+    or r14d, 1
+.Lchk_rdseed:
+    mov eax, 7
+    xor ecx, ecx
+    cpuid
+    test ebx, 0x00040000
+    jz .Lrand_loop
+    or r14d, 2
 .Lrand_loop:
     test r13, r13
     jz .Lrand_done
+    test r14d, 2
+    jz .Ltry_rdrand_blk
     mov ecx, 16
 .Lrdseed_try:
     rdseed rax
     jc .Lgot_qword
     dec ecx
     jnz .Lrdseed_try
+.Ltry_rdrand_blk:
+    test r14d, 1
+    jz .Ltry_getrandom
     mov ecx, 16
 .Lrdrand_try:
     rdrand rax
     jc .Lgot_qword
     dec ecx
     jnz .Lrdrand_try
+.Ltry_getrandom:
     mov eax, SYS_GETRANDOM
     mov rdi, r12
     mov rsi, r13
@@ -101,6 +121,7 @@ hw_fill_random:
     dec r13
     jnz .Lcopy_tail
 .Lrand_done:
+    pop r14
     pop r13
     pop r12
     pop rbx
